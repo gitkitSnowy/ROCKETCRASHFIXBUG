@@ -1,0 +1,2787 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🚀 Rocket Crash</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3a 100%);
+            color: white; min-height: 100vh; padding-bottom: 80px;
+            overflow-x: hidden;
+        }
+        .container { max-width: 500px; margin: 0 auto; padding: 15px; }
+        
+        /* Header */
+        .header { 
+            text-align: center; 
+            padding: 20px 0 15px;
+            background: linear-gradient(90deg, rgba(255,51,102,0.1), rgba(51,204,255,0.1));
+            border-radius: 20px;
+            margin-bottom: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+        h1 { 
+            font-size: 2.2rem; 
+            background: linear-gradient(90deg, #ff3366, #ff9933, #33ccff); 
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 5px;
+            text-shadow: 0 0 20px rgba(255,51,102,0.3);
+        }
+        
+        /* Balance */
+        .balance { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 10px; 
+            margin-bottom: 15px; 
+        }
+        .balance-card { 
+            background: rgba(255,255,255,0.05); 
+            border-radius: 15px; 
+            padding: 15px; 
+            text-align: center; 
+            border: 1px solid rgba(51,204,255,0.2);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .balance-amount { 
+            font-size: 1.8rem; 
+            font-weight: bold; 
+            margin-top: 5px;
+        }
+        .ton { color: #00ff99; text-shadow: 0 0 10px rgba(0,255,153,0.3); }
+        .stars { color: #ffd700; text-shadow: 0 0 10px rgba(255,215,0,0.3); }
+        
+        /* Game Area */
+        .game-area { 
+            background: rgba(0,0,0,0.3); 
+            border-radius: 20px; 
+            padding: 15px; 
+            margin-bottom: 15px;
+            border: 1px solid rgba(51,204,255,0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        
+        /* Timer */
+        .timer { 
+            text-align: center; 
+            background: linear-gradient(135deg, rgba(255,51,102,0.2), rgba(255,153,51,0.2));
+            border-radius: 15px; 
+            padding: 12px; 
+            margin-bottom: 15px; 
+            border: 1px solid #ff3366;
+            position: relative;
+            overflow: hidden;
+        }
+        .timer-value { 
+            font-size: 2rem; 
+            font-weight: bold; 
+            color: #00ff99;
+            text-shadow: 0 0 10px rgba(0,255,153,0.5);
+        }
+        
+        /* Chart */
+        .chart { 
+            height: 220px; 
+            background: linear-gradient(to bottom, #000511, #0a0a1a);
+            border-radius: 15px; 
+            margin-bottom: 15px; 
+            position: relative; 
+            overflow: hidden;
+            border: 1px solid rgba(51,204,255,0.1);
+        }
+        .multiplier { 
+            position: absolute; 
+            top: 10px; 
+            left: 10px; 
+            background: rgba(0,0,0,0.7); 
+            padding: 8px 15px; 
+            border-radius: 10px; 
+            font-weight: bold; 
+            color: #33ccff;
+            border: 1px solid rgba(51,204,255,0.3);
+            backdrop-filter: blur(5px);
+        }
+        
+        /* Rocket */
+        .rocket { 
+            position: absolute; 
+            bottom: 20px; 
+            left: 0; 
+            width: 50px; 
+            height: 80px; 
+            transform: translateX(-50%); 
+            transition: left 0.15s ease-out;
+            z-index: 10;
+            filter: drop-shadow(0 0 10px rgba(255,51,102,0.7));
+        }
+        .rocket-body {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        .rocket-nose {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-bottom: 25px solid #ff3366;
+        }
+        .rocket-main {
+            position: absolute;
+            top: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 50px;
+            background: linear-gradient(to bottom, #ff3366, #cc0033);
+            border-radius: 5px;
+        }
+        .rocket-window {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 15px;
+            height: 15px;
+            background: radial-gradient(circle, #33ccff, #0066cc);
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 0 10px rgba(51,204,255,0.7);
+        }
+        .rocket-flame {
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 25px;
+            height: 40px;
+            background: linear-gradient(to bottom, #ffff00, #ff9900, #ff3300);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            filter: blur(3px);
+            animation: flame 0.3s infinite alternate;
+        }
+        @keyframes flame {
+            0% { height: 35px; opacity: 0.8; transform: translateX(-50%) scaleY(0.9); }
+            100% { height: 45px; opacity: 1; transform: translateX(-50%) scaleY(1.1); }
+        }
+        
+        /* Players */
+        .players { 
+            background: rgba(0,0,0,0.3); 
+            border-radius: 15px; 
+            padding: 12px; 
+            margin-bottom: 15px; 
+            max-height: 180px; 
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .player { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            padding: 10px; 
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            transition: background 0.3s;
+        }
+        .player:hover {
+            background: rgba(255,255,255,0.05);
+        }
+        .player-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff3366, #ff9933);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .player-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .player-name {
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .player-bet {
+            font-size: 0.8rem;
+            color: #8899cc;
+        }
+        .player-multiplier {
+            font-weight: bold;
+            color: #33ccff;
+            font-size: 1.1rem;
+        }
+        
+        /* Bet Controls */
+        .bet-controls { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 8px; 
+            margin-bottom: 10px; 
+        }
+        .bet-btn { 
+            background: rgba(255,255,255,0.05); 
+            border: 2px solid rgba(51,204,255,0.3); 
+            border-radius: 10px; 
+            color: white; 
+            padding: 12px; 
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .bet-btn.active { 
+            background: linear-gradient(135deg, #33ccff, #ff3366); 
+            border-color: #ff9933;
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255,153,51,0.3);
+        }
+        
+        /* Launch Button */
+        .launch-btn { 
+            width: 100%; 
+            background: linear-gradient(135deg, #ff3366, #ff9933); 
+            border: none; 
+            border-radius: 15px; 
+            color: white; 
+            padding: 18px; 
+            font-size: 1.3rem; 
+            font-weight: bold;
+            margin-top: 10px;
+            transition: all 0.3s;
+            box-shadow: 0 5px 20px rgba(255,51,102,0.3);
+        }
+        .launch-btn:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 10px rgba(255,51,102,0.3);
+        }
+        
+        /* Menu */
+        .menu { 
+            position: fixed; 
+            bottom: 0; 
+            left: 0; 
+            width: 100%; 
+            background: rgba(0,0,0,0.95); 
+            display: flex; 
+            justify-content: space-around; 
+            padding: 12px 0;
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(51,204,255,0.3);
+            z-index: 100;
+        }
+        .menu-btn { 
+            color: #8899cc; 
+            text-align: center; 
+            padding: 8px; 
+            transition: all 0.3s;
+            border-radius: 10px;
+            flex: 1;
+            margin: 0 5px;
+        }
+        .menu-btn.active {
+            color: #33ccff;
+            background: rgba(51,204,255,0.1);
+        }
+        .menu-btn i {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            display: block;
+        }
+        
+        /* Modals */
+        .modal { 
+            display: none; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0,0,0,0.95); 
+            z-index: 1000; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+        .modal.active { display: flex; }
+        .modal-content { 
+            background: rgba(20,20,50,0.95); 
+            border-radius: 20px; 
+            padding: 25px; 
+            width: 100%; 
+            max-width: 450px; 
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 2px solid #00ff99;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .modal-title { 
+            color: #00ff99; 
+            margin-bottom: 20px; 
+            text-align: center;
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px rgba(0,255,153,0.3);
+        }
+        
+        /* Inputs */
+        input, select, textarea { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 10px 0; 
+            background: rgba(0,0,0,0.5); 
+            border: 2px solid #33ccff; 
+            border-radius: 10px; 
+            color: white; 
+            font-size: 1rem;
+        }
+        .btn { 
+            background: linear-gradient(135deg, #ff3366, #ff9933); 
+            border: none; 
+            border-radius: 10px; 
+            color: white; 
+            padding: 12px 25px; 
+            font-weight: bold;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* Admin Panel */
+        .admin-section { 
+            background: rgba(255,0,255,0.05); 
+            border-radius: 15px; 
+            padding: 15px; 
+            margin: 15px 0; 
+            border: 1px solid #ff00ff;
+        }
+        .admin-section h4 {
+            color: #ff00ff;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .admin-btn { 
+            background: linear-gradient(135deg, #ff00ff, #9966ff); 
+            border: none; 
+            border-radius: 10px; 
+            color: white; 
+            padding: 10px 15px; 
+            margin: 5px;
+            font-size: 0.9rem;
+        }
+        
+        /* Support Section */
+        .support-section {
+            background: rgba(51,204,255,0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin: 15px 0;
+            border: 1px solid #33ccff;
+            text-align: center;
+        }
+        .support-section h4 {
+            color: #33ccff;
+            margin-bottom: 15px;
+        }
+        .support-username {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 12px;
+            margin: 10px 0;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #00ff99;
+            border: 1px solid #33ccff;
+            word-break: break-all;
+        }
+        .support-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .support-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .telegram-btn {
+            background: linear-gradient(135deg, #0088cc, #00aaff);
+        }
+        .copy-btn {
+            background: linear-gradient(135deg, #33ccff, #0066cc);
+        }
+        
+        /* Players List in Admin */
+        .players-list-admin {
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 15px 0;
+        }
+        .admin-player-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .admin-player-info {
+            flex: 1;
+        }
+        .admin-player-name {
+            font-weight: bold;
+            color: #33ccff;
+        }
+        .admin-player-balance {
+            font-size: 0.9rem;
+            color: #8899cc;
+        }
+        
+        /* Search */
+        .search-box {
+            position: relative;
+            margin: 15px 0;
+        }
+        .search-box input {
+            padding-left: 40px;
+        }
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #33ccff;
+        }
+        
+        /* Deposit & Withdraw */
+        .deposit-info, .withdraw-info {
+            background: rgba(0,255,153,0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin: 15px 0;
+            border: 1px solid #00ff99;
+        }
+        .wallet-address {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 10px;
+            margin: 10px 0;
+            word-break: break-all;
+            font-size: 0.9rem;
+            border: 1px solid #33ccff;
+        }
+        
+        /* Request Item */
+        .request-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .request-status {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .status-pending { background: #ff9933; color: black; }
+        .status-approved { background: #00ff99; color: black; }
+        .status-rejected { background: #ff3366; color: white; }
+        .status-completed { background: #33ccff; color: black; }
+        
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #ff3366, #ff9933);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            z-index: 2000;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease-out;
+            max-width: 300px;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        /* Small Multiplier Labels */
+        .multiplier-labels {
+            position: absolute;
+            right: 10px;
+            top: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 10px 0;
+            color: rgba(255,255,255,0.5);
+            font-size: 0.8rem;
+        }
+        
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #8899cc;
+        }
+        .loading i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Withdraw Button */
+        .withdraw-btn {
+            background: linear-gradient(135deg, #9966ff, #33ccff);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            padding: 12px 20px;
+            font-weight: bold;
+            margin: 10px 0;
+            width: 100%;
+        }
+        
+        /* Promo Codes */
+        .promo-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .promo-card {
+            background: rgba(255,215,0,0.1);
+            border-radius: 10px;
+            padding: 12px;
+            border: 1px solid #ffd700;
+        }
+        .promo-code {
+            font-weight: bold;
+            color: #ffd700;
+            margin-bottom: 5px;
+            font-size: 1.1rem;
+        }
+        .promo-reward {
+            font-size: 0.9rem;
+            color: #00ff99;
+        }
+        .promo-uses {
+            font-size: 0.8rem;
+            color: #8899cc;
+            margin-top: 5px;
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+            border: 1px solid rgba(51,204,255,0.2);
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #33ccff;
+            margin: 5px 0;
+        }
+        .stat-label {
+            font-size: 0.8rem;
+            color: #8899cc;
+        }
+        
+        /* Game History */
+        .history-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .history-multiplier {
+            font-weight: bold;
+            color: #ff3366;
+            font-size: 1.2rem;
+        }
+        .history-time {
+            font-size: 0.8rem;
+            color: #8899cc;
+        }
+        .history-result {
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        .result-win {
+            background: rgba(0,255,153,0.2);
+            color: #00ff99;
+        }
+        .result-loss {
+            background: rgba(255,51,102,0.2);
+            color: #ff3366;
+        }
+        
+        /* Tab Navigation */
+        .admin-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+        .admin-tab {
+            padding: 10px 15px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid #ff00ff;
+            border-radius: 10px;
+            color: #8899cc;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+        }
+        .admin-tab.active {
+            background: linear-gradient(135deg, #ff00ff, #9966ff);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 ROCKET CRASH</h1>
+            <p style="color: #8899cc;">TON Casino Mini App</p>
+            <button onclick="showSupport()" style="margin-top:10px; background:rgba(51,204,255,0.2); border:1px solid #33ccff; border-radius:10px; padding:8px 15px; color:#33ccff; font-size:0.9rem;">
+                <i class="fab fa-telegram"></i> Техподдержка
+            </button>
+        </div>
+        
+        <div class="balance">
+            <div class="balance-card">
+                <div style="color: #8899cc;">Баланс TON</div>
+                <div class="balance-amount ton" id="tonBalance">0.00</div>
+            </div>
+            <div class="balance-card">
+                <div style="color: #8899cc;">Баланс звезд</div>
+                <div class="balance-amount stars" id="starsBalance">0</div>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <div class="timer">
+                <div>До запуска:</div>
+                <div class="timer-value" id="timer">5</div>
+            </div>
+            
+            <div class="chart" id="chart">
+                <!-- Chart lines -->
+                <div style="position:absolute; width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:10px;">
+                    <div style="height:1px; background:rgba(255,255,255,0.1);"></div>
+                    <div style="height:1px; background:rgba(255,255,255,0.1);"></div>
+                    <div style="height:1px; background:rgba(255,255,255,0.1);"></div>
+                    <div style="height:1px; background:rgba(255,255,255,0.1);"></div>
+                    <div style="height:1px; background:rgba(255,255,255,0.1);"></div>
+                </div>
+                <!-- Multiplier labels -->
+                <div class="multiplier-labels">
+                    <div>3x</div>
+                    <div>2.5x</div>
+                    <div>2x</div>
+                    <div>1.5x</div>
+                    <div>1.2x</div>
+                    <div>1x</div>
+                </div>
+                
+                <div class="multiplier" id="multiplier">1.00x</div>
+                <div class="rocket" id="rocket">
+                    <div class="rocket-body">
+                        <div class="rocket-nose"></div>
+                        <div class="rocket-main"></div>
+                        <div class="rocket-window"></div>
+                        <div class="rocket-flame"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="players" id="playersList">
+                <!-- Players will be added here -->
+            </div>
+            
+            <div class="bet-controls">
+                <button class="bet-btn active" onclick="setBet(0.1)">0.1</button>
+                <button class="bet-btn" onclick="setBet(0.5)">0.5</button>
+                <button class="bet-btn" onclick="setBet(1)">1</button>
+                <button class="bet-btn" onclick="setBet(5)">5</button>
+                <button class="bet-btn" onclick="setBet(10)">10</button>
+                <button class="bet-btn" onclick="setBet(50)">50</button>
+            </div>
+            
+            <input type="number" id="customBet" placeholder="Своя ставка" min="0.1" step="0.1">
+            
+            <div style="display: flex; gap: 10px; margin: 10px 0;">
+                <select id="currency" style="flex:1;">
+                    <option value="ton">TON</option>
+                    <option value="stars">Звезды</option>
+                </select>
+                <input type="number" id="autoCashout" value="1.5" min="1.1" step="0.1" style="width: 120px;" placeholder="Автовывод">
+            </div>
+            
+            <button class="launch-btn" id="launchBtn" onclick="placeBet()">
+                <i class="fas fa-rocket"></i> Сделать ставку
+            </button>
+        </div>
+    </div>
+    
+    <div class="menu">
+        <div class="menu-btn active" onclick="showGame()">
+            <i class="fas fa-rocket"></i>
+            <div>Игра</div>
+        </div>
+        <div class="menu-btn" onclick="showModal('depositModal')">
+            <i class="fas fa-coins"></i>
+            <div>Пополнить</div>
+        </div>
+        <div class="menu-btn" onclick="showModal('withdrawModal')">
+            <i class="fas fa-wallet"></i>
+            <div>Вывести</div>
+        </div>
+        <div class="menu-btn" onclick="showModal('adminLoginModal')">
+            <i class="fas fa-cog"></i>
+            <div>Админ</div>
+        </div>
+    </div>
+    
+    <!-- Модальные окна -->
+    <div class="modal" id="depositModal">
+        <div class="modal-content">
+            <button onclick="closeModal('depositModal')" style="position:absolute; right:15px; top:15px; background:none; border:none; color:white; font-size:1.5rem;">&times;</button>
+            <h3 class="modal-title">Пополнение баланса</h3>
+            
+            <div class="deposit-info">
+                <p><strong>Ваш ID:</strong> <span id="userIdDisplay"></span></p>
+                <p><strong>Мин. пополнение:</strong> 1 TON</p>
+                <p><strong>Для пополнения:</strong></p>
+                <div class="wallet-address" id="walletAddress">
+                    UQDtYfZynPihKVq9MDgTEef8K7jnVn2v0k90WvGih0MuVKhM
+                </div>
+                <button class="copy-btn" onclick="copyWalletAddress()" style="width:100%; margin:10px 0;">
+                    <i class="fas fa-copy"></i> Копировать адрес
+                </button>
+                
+                <div style="margin-top: 20px;">
+                    <input type="number" id="depositAmount" placeholder="Сумма пополнения (TON)" min="1" step="0.1">
+                    <button class="btn" onclick="requestDeposit()" style="width:100%;">
+                        Отправить запрос на пополнение
+                    </button>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <h4 style="color:#33ccff;">Мои запросы:</h4>
+                    <div id="myDepositRequests" class="players-list-admin">
+                        <!-- Запросы пользователя -->
+                    </div>
+                </div>
+                
+                <div class="support-section" style="margin-top:20px;">
+                    <h4>Техподдержка</h4>
+                    <p>Возникли вопросы с пополнением?</p>
+                    <button onclick="showSupport()" class="telegram-btn" style="width:100%; padding:12px; margin-top:10px;">
+                        <i class="fab fa-telegram"></i> Написать в поддержку
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="withdrawModal">
+        <div class="modal-content">
+            <button onclick="closeModal('withdrawModal')" style="position:absolute; right:15px; top:15px; background:none; border:none; color:white; font-size:1.5rem;">&times;</button>
+            <h3 class="modal-title">Вывод средств</h3>
+            
+            <div class="withdraw-info">
+                <p><strong>Мин. сумма вывода:</strong> 5 TON</p>
+                <p><strong>Комиссия:</strong> 0.1 TON</p>
+                
+                <div style="margin-top: 20px;">
+                    <input type="number" id="withdrawAmount" placeholder="Сумма вывода (TON)" min="5" step="0.1">
+                    <input type="text" id="withdrawWallet" placeholder="Ваш кошелек TON">
+                    <button class="withdraw-btn" onclick="requestWithdraw()">
+                        <i class="fas fa-paper-plane"></i> Запросить вывод
+                    </button>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <h4 style="color:#33ccff;">Мои запросы на вывод:</h4>
+                    <div id="myWithdrawRequests" class="players-list-admin">
+                        <!-- Запросы пользователя -->
+                    </div>
+                </div>
+                
+                <div class="support-section" style="margin-top:20px;">
+                    <h4>Помощь с выводом</h4>
+                    <p>Проблемы с выводом средств?</p>
+                    <button onclick="showSupport()" class="telegram-btn" style="width:100%; padding:12px; margin-top:10px;">
+                        <i class="fab fa-telegram"></i> Обратиться в поддержку
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="supportModal">
+        <div class="modal-content">
+            <button onclick="closeModal('supportModal')" style="position:absolute; right:15px; top:15px; background:none; border:none; color:white; font-size:1.5rem;">&times;</button>
+            <h3 class="modal-title">Техподдержка</h3>
+            
+            <div class="support-section">
+                <h4>Свяжитесь с нами в Telegram</h4>
+                <p>Для быстрого решения вопросов:</p>
+                
+                <div class="support-username">
+                    @RocketkaCrashSupport
+                </div>
+                
+                <div class="support-buttons">
+                    <button class="support-btn telegram-btn" onclick="openTelegramSupport()">
+                        <i class="fab fa-telegram"></i> Перейти в Telegram
+                    </button>
+                    <button class="support-btn copy-btn" onclick="copySupportUsername()">
+                        <i class="fas fa-copy"></i> Скопировать
+                    </button>
+                </div>
+                
+                <div style="margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 10px;">
+                    <h5 style="color:#33ccff; margin-bottom:10px;">Часто задаваемые вопросы:</h5>
+                    <p><strong>1. Сколько времени занимает пополнение?</strong><br>
+                    Обычно 5-15 минут после подтверждения админом</p>
+                    <p><strong>2. Как долго обрабатывается вывод?</strong><br>
+                    В течение 24 часов в рабочее время</p>
+                    <p><strong>3. Какой минимальный депозит/вывод?</strong><br>
+                    Пополнение: 1 TON, вывод: 5 TON</p>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <p>Ваш ID: <strong id="supportUserId"></strong></p>
+                    <p>Сообщите этот ID при обращении в поддержку</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="adminLoginModal">
+        <div class="modal-content">
+            <button onclick="closeModal('adminLoginModal')" style="position:absolute; right:15px; top:15px; background:none; border:none; color:white; font-size:1.5rem;">&times;</button>
+            <h3 class="modal-title">Вход в админ-панель</h3>
+            <div style="text-align:center; margin: 20px 0;">
+                <input type="password" id="adminPassword" placeholder="Пароль администратора">
+                <button class="btn" onclick="loginAdmin()" style="width:100%;">Войти</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="adminModal">
+        <div class="modal-content">
+            <button onclick="closeModal('adminModal')" style="position:absolute; right:15px; top:15px; background:none; border:none; color:white; font-size:1.5rem;">&times;</button>
+            <h3 class="modal-title">Админ-панель</h3>
+            
+            <!-- Навигация по вкладкам -->
+            <div class="admin-tabs" id="adminTabs">
+                <div class="admin-tab active" onclick="showAdminTab('dashboard')">📊 Дашборд</div>
+                <div class="admin-tab" onclick="showAdminTab('deposits')">💰 Пополнения</div>
+                <div class="admin-tab" onclick="showAdminTab('withdraws')">💳 Выводы</div>
+                <div class="admin-tab" onclick="showAdminTab('players')">👥 Игроки</div>
+                <div class="admin-tab" onclick="showAdminTab('promocodes')">🎁 Промокоды</div>
+                <div class="admin-tab" onclick="showAdminTab('game')">🎮 Игра</div>
+                <div class="admin-tab" onclick="showAdminTab('support')">🛠️ Поддержка</div>
+            </div>
+            
+            <!-- Вкладка Дашборд -->
+            <div id="tab-dashboard" class="admin-tab-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Онлайн игроков</div>
+                        <div class="stat-value" id="statsOnline">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">В игре сейчас</div>
+                        <div class="stat-value" id="statsPlaying">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Всего игроков</div>
+                        <div class="stat-value" id="statsTotalPlayers">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Общий оборот</div>
+                        <div class="stat-value" id="statsTotalTurnover">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Запросы пополнений</div>
+                        <div class="stat-value" id="statsDepositRequests">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Запросы выводов</div>
+                        <div class="stat-value" id="statsWithdrawRequests">0</div>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>Быстрые действия</h4>
+                    <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
+                        <button class="admin-btn" onclick="forceStart()">
+                            <i class="fas fa-play"></i> Начать игру
+                        </button>
+                        <button class="admin-btn" onclick="forceCrash()">
+                            <i class="fas fa-stop"></i> Завершить
+                        </button>
+                        <button class="admin-btn" onclick="addTestPlayers()">
+                            <i class="fas fa-user-plus"></i> Добавить игроков
+                        </button>
+                        <button class="admin-btn" onclick="addTestPromo()">
+                            <i class="fas fa-gift"></i> Добавить промо
+                        </button>
+                        <button class="admin-btn" onclick="clearOldData()">
+                            <i class="fas fa-trash"></i> Очистить старые
+                        </button>
+                        <button class="admin-btn" onclick="showAdminTab('support')">
+                            <i class="fas fa-headset"></i> Поддержка
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>История игр (последние 5)</h4>
+                    <div id="gameHistory" class="players-list-admin">
+                        <!-- История игр -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Вкладка Пополнения -->
+            <div id="tab-deposits" class="admin-tab-content" style="display:none;">
+                <div class="admin-section">
+                    <h4>Запросы на пополнение</h4>
+                    <div id="depositRequests" class="players-list-admin">
+                        <div class="loading">
+                            <i class="fas fa-spinner"></i>
+                            <div>Загрузка...</div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; margin-top:10px;">
+                        <button class="admin-btn" onclick="loadDepositRequests()">
+                            <i class="fas fa-sync-alt"></i> Обновить
+                        </button>
+                        <button class="admin-btn" onclick="approveAllDeposits()">
+                            <i class="fas fa-check-double"></i> Одобрить все
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>Статистика пополнений</h4>
+                    <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:10px;">
+                        <div class="stat-card">
+                            <div class="stat-label">Сегодня</div>
+                            <div class="stat-value" id="statsDepositsToday">0 TON</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">За неделю</div>
+                            <div class="stat-value" id="statsDepositsWeek">0 TON</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Всего</div>
+                            <div class="stat-value" id="statsDepositsTotal">0 TON</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">В ожидании</div>
+                            <div class="stat-value" id="statsDepositsPending">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Вкладка Выводы -->
+            <div id="tab-withdraws" class="admin-tab-content" style="display:none;">
+                <div class="admin-section">
+                    <h4>Запросы на вывод</h4>
+                    <div id="withdrawRequests" class="players-list-admin">
+                        <div class="loading">
+                            <i class="fas fa-spinner"></i>
+                            <div>Загрузка...</div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; margin-top:10px;">
+                        <button class="admin-btn" onclick="loadWithdrawRequests()">
+                            <i class="fas fa-sync-alt"></i> Обновить
+                        </button>
+                        <button class="admin-btn" onclick="completeAllWithdraws()">
+                            <i class="fas fa-check-double"></i> Выполнить все
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>Статистика выводов</h4>
+                    <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:10px;">
+                        <div class="stat-card">
+                            <div class="stat-label">Сегодня</div>
+                            <div class="stat-value" id="statsWithdrawsToday">0 TON</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">За неделю</div>
+                            <div class="stat-value" id="statsWithdrawsWeek">0 TON</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Всего</div>
+                            <div class="stat-value" id="statsWithdrawsTotal">0 TON</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">В ожидании</div>
+                            <div class="stat-value" id="statsWithdrawsPending">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Вкладка Игроки -->
+            <div id="tab-players" class="admin-tab-content" style="display:none;">
+                <div class="admin-section">
+                    <h4>Поиск игроков</h4>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchPlayer" placeholder="Введите ID, имя или кошелек..." oninput="searchPlayers()">
+                    </div>
+                    <div class="players-list-admin" id="playersAdminList">
+                        <!-- Список игроков будет здесь -->
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>Управление балансом</h4>
+                    <input type="text" id="adminPlayerId" placeholder="ID игрока">
+                    <input type="number" id="adminAmount" placeholder="Сумма">
+                    <div style="display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin-top:10px;">
+                        <button class="admin-btn" onclick="adminAddBalance('ton')">+ TON</button>
+                        <button class="admin-btn" onclick="adminAddBalance('stars')">+ Звезды</button>
+                        <button class="admin-btn" onclick="adminSetBalance('ton', 100)">= 100 TON</button>
+                        <button class="admin-btn" onclick="adminSetBalance('stars', 1000)">= 1000 звезд</button>
+                        <button class="admin-btn" onclick="adminResetPlayer()">Сбросить</button>
+                        <button class="admin-btn" onclick="adminBanPlayer()">Заблокировать</button>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>Топ игроков по балансу</h4>
+                    <div id="topPlayers" class="players-list-admin">
+                        <!-- Топ игроков -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Вкладка Промокоды -->
+            <div id="tab-promocodes" class="admin-tab-content" style="display:none;">
+                <div class="admin-section">
+                    <h4>Создание промокода</h4>
+                    <input type="text" id="newPromoCode" placeholder="Код промокода (например: BONUS50)">
+                    <div style="display:flex; gap:10px; margin:10px 0;">
+                        <input type="number" id="newPromoTon" placeholder="TON награда" step="0.1">
+                        <input type="number" id="newPromoStars" placeholder="Звезды награда">
+                    </div>
+                    <div style="display:flex; gap:10px; margin:10px 0;">
+                        <input type="number" id="newPromoUses" placeholder="Кол-во использований" value="100">
+                        <input type="date" id="newPromoExpire" placeholder="Срок действия">
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <button class="admin-btn" onclick="createPromoCode()" style="flex:1;">
+                            <i class="fas fa-plus"></i> Создать
+                        </button>
+                        <button class="admin-btn" onclick="generateRandomPromo()" style="flex:1;">
+                            <i class="fas fa-random"></i> Сгенерировать
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>Активные промокоды</h4>
+                    <div id="activePromoCodes" class="players-list-admin">
+                        <!-- Промокоды -->
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>Использованные промокоды</h4>
+                    <div id="usedPromoCodes" class="players-list-admin">
+                        <!-- Использованные промокоды -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Вкладка Игра -->
+            <div id="tab-game" class="admin-tab-content" style="display:none;">
+                <div class="admin-section">
+                    <h4>Управление игрой</h4>
+                    <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
+                        <button class="admin-btn" onclick="forceStart()">
+                            <i class="fas fa-play"></i> Начать игру
+                        </button>
+                        <button class="admin-btn" onclick="forceCrash()">
+                            <i class="fas fa-stop"></i> Завершить игру
+                        </button>
+                        <button class="admin-btn" onclick="addTestPlayers()">
+                            <i class="fas fa-user-plus"></i> Добавить игроков
+                        </button>
+                        <button class="admin-btn" onclick="simulateGame()">
+                            <i class="fas fa-gamepad"></i> Симуляция игры
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>Настройки игры</h4>
+                    <input type="number" id="crashMultiplier" placeholder="Макс. множитель" value="3.0" min="1.1" step="0.1">
+                    <input type="number" id="gameSpeed" placeholder="Скорость игры" value="0.008" min="0.001" step="0.001">
+                    <input type="number" id="minBet" placeholder="Мин. ставка" value="0.1" min="0.01" step="0.01">
+                    <input type="number" id="maxBet" placeholder="Макс. ставка" value="50" min="1" step="1">
+                    <div style="display:flex; gap:10px;">
+                        <button class="admin-btn" onclick="setGameSettings()" style="flex:1;">
+                            <i class="fas fa-save"></i> Сохранить
+                        </button>
+                        <button class="admin-btn" onclick="resetGameSettings()" style="flex:1;">
+                            <i class="fas fa-undo"></i> Сбросить
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>Текущее состояние</h4>
+                    <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:10px;">
+                        <div class="stat-card">
+                            <div class="stat-label">Статус</div>
+                            <div class="stat-value" id="gameStatus">Ожидание</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Множитель</div>
+                            <div class="stat-value" id="gameCurrentMultiplier">1.00x</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">До запуска</div>
+                            <div class="stat-value" id="gameTimer">5</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Игроков в раунде</div>
+                            <div class="stat-value" id="gamePlayersCount">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Вкладка Поддержка -->
+            <div id="tab-support" class="admin-tab-content" style="display:none;">
+                <div class="support-section">
+                    <h4>Информация для поддержки</h4>
+                    <p><strong>Техподдержка в Telegram:</strong></p>
+                    <div class="support-username">
+                        @RocketkaCrashSupport
+                    </div>
+                    <div class="support-buttons">
+                        <button class="support-btn telegram-btn" onclick="openTelegramSupport()">
+                            <i class="fab fa-telegram"></i> Перейти
+                        </button>
+                        <button class="support-btn copy-btn" onclick="copySupportUsername()">
+                            <i class="fas fa-copy"></i> Копировать
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>Частые вопросы игроков</h4>
+                    <div style="padding:10px; background:rgba(0,0,0,0.3); border-radius:10px; margin:10px 0;">
+                        <p><strong>1. "Не пришло пополнение"</strong><br>
+                        Проверьте: ID игрока, сумму, время транзакции</p>
+                        <p><strong>2. "Вывод не обработан"</strong><br>
+                        Проверьте: кошелек, сумму, статус запроса</p>
+                        <p><strong>3. "Не работает игра"</strong><br>
+                        Попробуйте: обновить страницу, очистить кэш</p>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>Шаблоны ответов</h4>
+                    <textarea id="supportTemplate" rows="4" placeholder="Шаблон ответа..."></textarea>
+                    <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:10px;">
+                        <button class="admin-btn" onclick="copyTemplate('deposit')">
+                            Пополнение одобрено
+                        </button>
+                        <button class="admin-btn" onclick="copyTemplate('withdraw')">
+                            Вывод выполнен
+                        </button>
+                        <button class="admin-btn" onclick="copyTemplate('problem')">
+                            Технические работы
+                        </button>
+                        <button class="admin-btn" onclick="copyTemplate('wait')">
+                            Ожидайте обработки
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="admin-section">
+                    <h4>Последние обращения</h4>
+                    <div id="supportRequests" class="players-list-admin">
+                        <!-- Обращения в поддержку -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+// Конфигурация Firebase
+const firebaseConfig = {
+    apiKey: "AIzaSyC4R6ANSmYjU2nR2XaVhJxL8Q1W9z8Yt0w",
+    authDomain: "rocket-crash-ton.firebaseapp.com",
+    databaseURL: "https://rocket-crash-ton-default-rtdb.firebaseio.com",
+    projectId: "rocket-crash-ton",
+    storageBucket: "rocket-crash-ton.appspot.com",
+    messagingSenderId: "123456789012",
+    appId: "1:123456789012:web:abcdef1234567890"
+};
+
+// Инициализация Firebase
+let database;
+try {
+    firebase.initializeApp(firebaseConfig);
+    database = firebase.database();
+    console.log("Firebase подключен");
+} catch (error) {
+    console.log("Firebase не подключен, используется локальное хранилище");
+}
+
+// Основные переменные
+let gameState = 'waiting';
+let timer = 5;
+let multiplier = 1.0;
+let betAmount = 1.0;
+let isPlaying = false;
+let autoCashout = 1.5;
+let crashAtMultiplier = 2.5;
+let gameSpeedVal = 0.008;
+const SUPPORT_USERNAME = "@RocketkaCrashSupport";
+
+// Данные текущего пользователя
+let currentUser = {
+    id: generateUserId(),
+    name: "Игрок_" + Math.floor(Math.random() * 10000),
+    avatar: "И",
+    ton: 0,
+    stars: 0
+};
+
+// Данные
+let players = [];
+let activePlayers = [];
+let depositRequests = [];
+let withdrawRequests = [];
+let promoCodes = [];
+let gameHistory = [];
+let supportRequests = [];
+
+// Админ пароль
+const ADMIN_PASSWORD = "27172930";
+let isAdminLoggedIn = false;
+let currentAdminTab = 'dashboard';
+
+// Инициализация
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('userIdDisplay').textContent = currentUser.id;
+    document.getElementById('supportUserId').textContent = currentUser.id;
+    updateDisplay();
+    startGameLoop();
+    initFirebase();
+    loadUserData();
+    updateActivePlayers();
+});
+
+// Генерация ID пользователя
+function generateUserId() {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2);
+}
+
+// Инициализация Firebase
+function initFirebase() {
+    if (typeof database !== 'undefined') {
+        // Подписка на изменения игроков
+        database.ref('players').on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                players = Object.values(data);
+                updatePlayersList();
+                updateAdminStats();
+            }
+        });
+        
+        // Подписка на активных игроков
+        database.ref('activePlayers').on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                activePlayers = Object.values(data);
+                updatePlayersList();
+                updateAdminStats();
+            }
+        });
+        
+        // Подписка на запросы пополнения
+        database.ref('depositRequests').on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                depositRequests = Object.values(data);
+                if (isAdminLoggedIn && currentAdminTab === 'deposits') {
+                    loadDepositRequests();
+                }
+                loadMyDepositRequests();
+                updateAdminStats();
+            }
+        });
+        
+        // Подписка на запросы вывода
+        database.ref('withdrawRequests').on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                withdrawRequests = Object.values(data);
+                if (isAdminLoggedIn && currentAdminTab === 'withdraws') {
+                    loadWithdrawRequests();
+                }
+                loadMyWithdrawRequests();
+                updateAdminStats();
+            }
+        });
+        
+        // Подписка на промокоды
+        database.ref('promoCodes').on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                promoCodes = Object.values(data);
+                if (isAdminLoggedIn && currentAdminTab === 'promocodes') {
+                    loadPromoCodes();
+                }
+            }
+        });
+        
+        // Подписка на историю игр
+        database.ref('gameHistory').on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                gameHistory = Object.values(data);
+                if (isAdminLoggedIn && currentAdminTab === 'dashboard') {
+                    loadGameHistory();
+                }
+            }
+        });
+        
+        // Подписка на статус игры
+        database.ref('gameState').on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                gameState = data.state || 'waiting';
+                timer = data.timer || 5;
+                multiplier = data.multiplier || 1.0;
+                crashAtMultiplier = data.crashAtMultiplier || 2.5;
+                gameSpeedVal = data.gameSpeed || 0.008;
+                updateDisplay();
+                if (isAdminLoggedIn) {
+                    updateGameStatus();
+                }
+            }
+        });
+    }
+}
+
+// Показать поддержку
+function showSupport() {
+    showModal('supportModal');
+}
+
+// Открыть Telegram поддержки
+function openTelegramSupport() {
+    const telegramLink = `https://t.me/${SUPPORT_USERNAME.replace('@', '')}`;
+    window.open(telegramLink, '_blank');
+    showNotification("📱 Открывается Telegram...");
+}
+
+// Скопировать username поддержки
+function copySupportUsername() {
+    navigator.clipboard.writeText(SUPPORT_USERNAME).then(() => {
+        showNotification("✅ Username скопирован!");
+    });
+}
+
+// Игровой цикл
+function startGameLoop() {
+    setInterval(() => {
+        if (gameState === 'waiting') {
+            timer--;
+            if (timer <= 0) {
+                startGame();
+            }
+            updateDisplay();
+            updateGameState();
+        }
+        
+        if (gameState === 'playing') {
+            multiplier += gameSpeedVal + (Math.random() * 0.004);
+            
+            let crashChance = 0.001;
+            if (multiplier > 1.5) {
+                crashChance += (multiplier - 1.5) * 0.002;
+            }
+            
+            if (multiplier >= crashAtMultiplier || Math.random() < crashChance) {
+                crashGame();
+            }
+            
+            updateDisplay();
+            updateGameState();
+        }
+    }, 100);
+}
+
+// Обновление состояния игры в Firebase
+function updateGameState() {
+    if (typeof database !== 'undefined') {
+        database.ref('gameState').set({
+            state: gameState,
+            timer: timer,
+            multiplier: multiplier,
+            crashAtMultiplier: crashAtMultiplier,
+            gameSpeed: gameSpeedVal,
+            lastUpdate: Date.now()
+        });
+    }
+}
+
+// Начало игры
+function startGame() {
+    gameState = 'playing';
+    timer = 0;
+    multiplier = 1.0;
+    crashAtMultiplier = 1.5 + Math.random() * 2.0;
+    showNotification("🚀 Ракета взлетела!");
+    updateDisplay();
+    updateGameState();
+    
+    // Сохраняем в историю
+    const gameRecord = {
+        id: Date.now().toString(),
+        multiplier: crashAtMultiplier.toFixed(2),
+        date: new Date().toLocaleString('ru-RU'),
+        players: activePlayers.length,
+        timestamp: Date.now()
+    };
+    
+    if (typeof database !== 'undefined') {
+        database.ref('gameHistory/' + gameRecord.id).set(gameRecord);
+    } else {
+        gameHistory.unshift(gameRecord);
+        if (gameHistory.length > 50) gameHistory.pop();
+    }
+}
+
+// Краш игры
+function crashGame() {
+    gameState = 'crashed';
+    showNotification(`💥 Краш на ${multiplier.toFixed(2)}x!`);
+    
+    // Анимация взрыва
+    const rocket = document.getElementById('rocket');
+    const explosion = document.createElement('div');
+    explosion.style.cssText = `
+        position: absolute;
+        left: ${rocket.style.left};
+        bottom: 20px;
+        width: 100px;
+        height: 100px;
+        background: radial-gradient(circle, #ff9900, #ff3300, transparent 70%);
+        border-radius: 50%;
+        transform: translateX(-50%);
+        animation: explosion 0.5s forwards;
+        z-index: 5;
+    `;
+    document.getElementById('chart').appendChild(explosion);
+    
+    setTimeout(() => {
+        explosion.remove();
+    }, 500);
+    
+    setTimeout(() => {
+        gameState = 'waiting';
+        timer = 5;
+        multiplier = 1.0;
+        updateDisplay();
+        updateGameState();
+    }, 3000);
+}
+
+// Загрузка данных пользователя
+function loadUserData() {
+    if (typeof database !== 'undefined') {
+        database.ref('users/' + currentUser.id).once('value').then((snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                currentUser = { ...currentUser, ...data };
+                updateDisplay();
+            } else {
+                saveUserData();
+            }
+        });
+    }
+}
+
+// Сохранение данных пользователя
+function saveUserData() {
+    if (typeof database !== 'undefined') {
+        database.ref('users/' + currentUser.id).set({
+            name: currentUser.name,
+            avatar: currentUser.avatar,
+            ton: currentUser.ton,
+            stars: currentUser.stars,
+            lastActive: Date.now(),
+            registrationDate: new Date().toISOString()
+        });
+    }
+}
+
+// Обновление активных игроков
+function updateActivePlayers() {
+    if (typeof database !== 'undefined') {
+        const myActiveData = {
+            id: currentUser.id,
+            name: currentUser.name,
+            avatar: currentUser.avatar,
+            ton: currentUser.ton,
+            stars: currentUser.stars,
+            lastActive: Date.now()
+        };
+        
+        database.ref('activePlayers/' + currentUser.id).set(myActiveData);
+        
+        // Удаляем неактивных
+        const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
+        Object.keys(activePlayers).forEach(key => {
+            if (activePlayers[key].lastActive < fiveMinutesAgo) {
+                database.ref('activePlayers/' + key).remove();
+            }
+        });
+    }
+}
+
+// Сделать ставку
+function placeBet() {
+    if (gameState !== 'waiting') {
+        showNotification("⏳ Дождитесь нового раунда!");
+        return;
+    }
+    
+    const currency = document.getElementById('currency').value;
+    const customBet = parseFloat(document.getElementById('customBet').value) || betAmount;
+    autoCashout = parseFloat(document.getElementById('autoCashout').value) || 1.5;
+    
+    if (currency === 'ton' && currentUser.ton < customBet) {
+        showNotification("💸 Недостаточно TON!");
+        return;
+    }
+    
+    if (currency === 'stars' && currentUser.stars < customBet) {
+        showNotification("💫 Недостаточно звезд!");
+        return;
+    }
+    
+    // Списание средств
+    if (currency === 'ton') {
+        currentUser.ton -= customBet;
+    } else {
+        currentUser.stars -= customBet;
+    }
+    
+    saveUserData();
+    updateDisplay();
+    
+    const playerData = {
+        id: currentUser.id,
+        name: currentUser.name,
+        avatar: currentUser.avatar,
+        bet: customBet,
+        currency: currency,
+        multiplier: 1.0,
+        timestamp: Date.now()
+    };
+    
+    if (typeof database !== 'undefined') {
+        database.ref('currentBets/' + currentUser.id).set(playerData);
+    }
+    
+    isPlaying = true;
+    showNotification(`✅ Ставка ${customBet} ${currency === 'ton' ? 'TON' : '★'} принята!`);
+}
+
+// Запрос на пополнение
+function requestDeposit() {
+    const amount = parseFloat(document.getElementById('depositAmount').value);
+    
+    if (!amount || amount < 1) {
+        showNotification("❌ Мин. сумма 1 TON!");
+        return;
+    }
+    
+    const request = {
+        id: Date.now().toString(),
+        userId: currentUser.id,
+        userName: currentUser.name,
+        amount: amount,
+        status: 'pending',
+        date: new Date().toLocaleString('ru-RU'),
+        wallet: 'UQDtYfZynPihKVq9MDgTEef8K7jnVn2v0k90WvGih0MuVKhM',
+        timestamp: Date.now()
+    };
+    
+    if (typeof database !== 'undefined') {
+        database.ref('depositRequests/' + request.id).set(request);
+    } else {
+        depositRequests.push(request);
+        loadMyDepositRequests();
+    }
+    
+    showNotification(`✅ Запрос на ${amount} TON отправлен!`);
+    document.getElementById('depositAmount').value = '';
+}
+
+// Запрос на вывод
+function requestWithdraw() {
+    const amount = parseFloat(document.getElementById('withdrawAmount').value);
+    const wallet = document.getElementById('withdrawWallet').value.trim();
+    
+    if (!amount || amount < 5) {
+        showNotification("❌ Мин. сумма 5 TON!");
+        return;
+    }
+    
+    if (!wallet) {
+        showNotification("❌ Введите адрес кошелька!");
+        return;
+    }
+    
+    if (currentUser.ton < amount) {
+        showNotification("💸 Недостаточно TON!");
+        return;
+    }
+    
+    currentUser.ton -= amount;
+    saveUserData();
+    updateDisplay();
+    
+    const request = {
+        id: Date.now().toString(),
+        userId: currentUser.id,
+        userName: currentUser.name,
+        amount: amount,
+        wallet: wallet,
+        status: 'pending',
+        date: new Date().toLocaleString('ru-RU'),
+        timestamp: Date.now()
+    };
+    
+    if (typeof database !== 'undefined') {
+        database.ref('withdrawRequests/' + request.id).set(request);
+    } else {
+        withdrawRequests.push(request);
+        loadMyWithdrawRequests();
+    }
+    
+    showNotification(`✅ Запрос на вывод ${amount} TON отправлен!`);
+    document.getElementById('withdrawAmount').value = '';
+    document.getElementById('withdrawWallet').value = '';
+}
+
+// Копировать адрес кошелька
+function copyWalletAddress() {
+    const address = document.getElementById('walletAddress').textContent;
+    navigator.clipboard.writeText(address).then(() => {
+        showNotification("✅ Адрес скопирован!");
+    });
+}
+
+// ==================== АДМИН-ПАНЕЛЬ ====================
+
+// Показать вкладку админ-панели
+function showAdminTab(tabName) {
+    currentAdminTab = tabName;
+    
+    // Обновляем активные вкладки
+    document.querySelectorAll('.admin-tab').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    // Показываем нужную вкладку
+    document.querySelectorAll('.admin-tab-content').forEach(content => {
+        content.style.display = 'none';
+    });
+    document.getElementById('tab-' + tabName).style.display = 'block';
+    
+    // Загружаем данные для вкладки
+    switch(tabName) {
+        case 'dashboard':
+            updateAdminStats();
+            loadGameHistory();
+            break;
+        case 'deposits':
+            loadDepositRequests();
+            updateDepositStats();
+            break;
+        case 'withdraws':
+            loadWithdrawRequests();
+            updateWithdrawStats();
+            break;
+        case 'players':
+            searchPlayers();
+            loadTopPlayers();
+            break;
+        case 'promocodes':
+            loadPromoCodes();
+            break;
+        case 'game':
+            updateGameStatus();
+            break;
+        case 'support':
+            loadSupportRequests();
+            break;
+    }
+}
+
+// Вход в админ-панель
+function loginAdmin() {
+    const pass = document.getElementById('adminPassword').value;
+    if (pass === ADMIN_PASSWORD) {
+        isAdminLoggedIn = true;
+        closeModal('adminLoginModal');
+        showModal('adminModal');
+        updateAdminStats();
+        showNotification("🔓 Админ-панель открыта");
+    } else {
+        showNotification("❌ Неверный пароль!");
+    }
+}
+
+// Обновление статистики в админке
+function updateAdminStats() {
+    if (!isAdminLoggedIn) return;
+    
+    document.getElementById('statsOnline').textContent = activePlayers.length;
+    document.getElementById('statsPlaying').textContent = players.length;
+    document.getElementById('statsTotalPlayers').textContent = players.length;
+    
+    const totalDeposits = depositRequests.filter(d => d.status === 'approved')
+        .reduce((sum, d) => sum + d.amount, 0);
+    const totalWithdraws = withdrawRequests.filter(w => w.status === 'completed')
+        .reduce((sum, w) => sum + w.amount, 0);
+    const totalTurnover = totalDeposits + totalWithdraws;
+    
+    document.getElementById('statsTotalTurnover').textContent = totalTurnover.toFixed(1);
+    document.getElementById('statsDepositRequests').textContent = 
+        depositRequests.filter(d => d.status === 'pending').length;
+    document.getElementById('statsWithdrawRequests').textContent = 
+        withdrawRequests.filter(w => w.status === 'pending').length;
+}
+
+// Загрузка истории игр
+function loadGameHistory() {
+    const historyDiv = document.getElementById('gameHistory');
+    historyDiv.innerHTML = '';
+    
+    const recentGames = gameHistory.slice(0, 5);
+    
+    if (recentGames.length === 0) {
+        historyDiv.innerHTML = '<p style="text-align:center;color:#8899cc;">Нет истории игр</p>';
+        return;
+    }
+    
+    recentGames.forEach(game => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerHTML = `
+            <div>
+                <div style="font-weight:bold;">Краш: ${game.multiplier}x</div>
+                <div class="history-time">${game.date}</div>
+            </div>
+            <div>
+                <span class="history-result result-win">${game.players} игроков</span>
+            </div>
+        `;
+        historyDiv.appendChild(div);
+    });
+}
+
+// Загрузка запросов на пополнение
+function loadDepositRequests() {
+    const requestsDiv = document.getElementById('depositRequests');
+    requestsDiv.innerHTML = '';
+    
+    const pendingRequests = depositRequests.filter(r => r.status === 'pending')
+        .sort((a, b) => b.timestamp - a.timestamp);
+    
+    if (pendingRequests.length === 0) {
+        requestsDiv.innerHTML = '<p style="text-align:center;color:#8899cc;">Нет запросов на пополнение</p>';
+        return;
+    }
+    
+    pendingRequests.forEach(request => {
+        const div = document.createElement('div');
+        div.className = 'request-item';
+        div.innerHTML = `
+            <div>
+                <div><strong>${request.userName}</strong> (ID: ${request.userId})</div>
+                <div>Сумма: <strong>${request.amount} TON</strong></div>
+                <div>Дата: ${request.date}</div>
+                <span class="request-status status-pending">Ожидание</span>
+            </div>
+            <div style="margin-top:10px; display:flex; gap:5px; flex-wrap:wrap;">
+                <button class="admin-btn" onclick="approveDeposit('${request.id}')" style="background:linear-gradient(135deg, #00ff99, #33ccff);">
+                    <i class="fas fa-check"></i> Одобрить
+                </button>
+                <button class="admin-btn" onclick="rejectDeposit('${request.id}')" style="background:linear-gradient(135deg, #ff3366, #ff9933);">
+                    <i class="fas fa-times"></i> Отклонить
+                </button>
+                <button class="admin-btn" onclick="contactUser('${request.userId}')" style="background:linear-gradient(135deg, #9966ff, #33ccff);">
+                    <i class="fas fa-comment"></i> Написать
+                </button>
+            </div>
+        `;
+        requestsDiv.appendChild(div);
+    });
+}
+
+// Обновление статистики пополнений
+function updateDepositStats() {
+    const today = new Date().toDateString();
+    const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    
+    const depositsToday = depositRequests
+        .filter(d => d.status === 'approved' && new Date(d.timestamp).toDateString() === today)
+        .reduce((sum, d) => sum + d.amount, 0);
+    
+    const depositsWeek = depositRequests
+        .filter(d => d.status === 'approved' && d.timestamp > weekAgo)
+        .reduce((sum, d) => sum + d.amount, 0);
+    
+    const depositsTotal = depositRequests
+        .filter(d => d.status === 'approved')
+        .reduce((sum, d) => sum + d.amount, 0);
+    
+    const depositsPending = depositRequests.filter(d => d.status === 'pending').length;
+    
+    document.getElementById('statsDepositsToday').textContent = depositsToday.toFixed(1) + ' TON';
+    document.getElementById('statsDepositsWeek').textContent = depositsWeek.toFixed(1) + ' TON';
+    document.getElementById('statsDepositsTotal').textContent = depositsTotal.toFixed(1) + ' TON';
+    document.getElementById('statsDepositsPending').textContent = depositsPending;
+}
+
+// Одобрение всех пополнений
+function approveAllDeposits() {
+    const pendingDeposits = depositRequests.filter(d => d.status === 'pending');
+    if (pendingDeposits.length === 0) {
+        showNotification("⚠️ Нет запросов для одобрения");
+        return;
+    }
+    
+    if (confirm(`Одобрить все ${pendingDeposits.length} запросов на пополнение?`)) {
+        pendingDeposits.forEach(deposit => {
+            approveDeposit(deposit.id);
+        });
+        showNotification(`✅ Все запросы одобрены!`);
+    }
+}
+
+// Одобрение пополнения
+function approveDeposit(requestId) {
+    const request = depositRequests.find(r => r.id === requestId);
+    if (!request) return;
+    
+    if (typeof database !== 'undefined') {
+        database.ref('depositRequests/' + requestId).update({ 
+            status: 'approved',
+            approvedAt: Date.now(),
+            approvedBy: 'admin'
+        });
+        
+        database.ref('users/' + request.userId + '/ton').transaction((current) => {
+            return (current || 0) + request.amount;
+        });
+    } else {
+        request.status = 'approved';
+        const user = players.find(p => p.id == request.userId);
+        if (user) {
+            user.ton += request.amount;
+        }
+        loadDepositRequests();
+        updateDepositStats();
+    }
+    
+    showNotification(`✅ Пополнение ${request.amount} TON одобрено!`);
+}
+
+// Загрузка запросов на вывод
+function loadWithdrawRequests() {
+    const requestsDiv = document.getElementById('withdrawRequests');
+    requestsDiv.innerHTML = '';
+    
+    const pendingRequests = withdrawRequests.filter(r => r.status === 'pending')
+        .sort((a, b) => b.timestamp - a.timestamp);
+    
+    if (pendingRequests.length === 0) {
+        requestsDiv.innerHTML = '<p style="text-align:center;color:#8899cc;">Нет запросов на вывод</p>';
+        return;
+    }
+    
+    pendingRequests.forEach(request => {
+        const div = document.createElement('div');
+        div.className = 'request-item';
+        div.innerHTML = `
+            <div>
+                <div><strong>${request.userName}</strong> (ID: ${request.userId})</div>
+                <div>Сумма: <strong>${request.amount} TON</strong></div>
+                <div>Кошелек: ${request.wallet}</div>
+                <div>Дата: ${request.date}</div>
+                <span class="request-status status-pending">Ожидание</span>
+            </div>
+            <div style="margin-top:10px; display:flex; gap:5px; flex-wrap:wrap;">
+                <button class="admin-btn" onclick="completeWithdraw('${request.id}', '${request.userId}', ${request.amount})" style="background:linear-gradient(135deg, #00ff99, #33ccff);">
+                    <i class="fas fa-check"></i> Выполнен
+                </button>
+                <button class="admin-btn" onclick="cancelWithdraw('${request.id}', '${request.userId}', ${request.amount})" style="background:linear-gradient(135deg, #ff3366, #ff9933);">
+                    <i class="fas fa-times"></i> Отклонить
+                </button>
+                <button class="admin-btn" onclick="redirectToWallet('${request.wallet}', ${request.amount})" style="background:linear-gradient(135deg, #9966ff, #33ccff);">
+                    <i class="fas fa-external-link-alt"></i> Перевести
+                </button>
+                <button class="admin-btn" onclick="contactUser('${request.userId}')" style="background:linear-gradient(135deg, #ffd700, #ff9933);">
+                    <i class="fas fa-comment"></i> Написать
+                </button>
+            </div>
+        `;
+        requestsDiv.appendChild(div);
+    });
+}
+
+// Выполнение всех выводов
+function completeAllWithdraws() {
+    const pendingWithdraws = withdrawRequests.filter(w => w.status === 'pending');
+    if (pendingWithdraws.length === 0) {
+        showNotification("⚠️ Нет запросов для выполнения");
+        return;
+    }
+    
+    if (confirm(`Выполнить все ${pendingWithdraws.length} запросов на вывод?`)) {
+        pendingWithdraws.forEach(withdraw => {
+            completeWithdraw(withdraw.id, withdraw.userId, withdraw.amount);
+        });
+        showNotification(`✅ Все выводы выполнены!`);
+    }
+}
+
+// Выполнение вывода
+function completeWithdraw(requestId, userId, amount) {
+    if (typeof database !== 'undefined') {
+        database.ref('withdrawRequests/' + requestId).update({ 
+            status: 'completed',
+            completedAt: Date.now(),
+            completedBy: 'admin'
+        });
+    } else {
+        const request = withdrawRequests.find(r => r.id === requestId);
+        if (request) {
+            request.status = 'completed';
+            loadWithdrawRequests();
+            updateWithdrawStats();
+        }
+    }
+    
+    showNotification(`✅ Вывод ${amount} TON выполнен!`);
+}
+
+// Отмена вывода и возврат средств
+function cancelWithdraw(requestId, userId, amount) {
+    if (typeof database !== 'undefined') {
+        database.ref('withdrawRequests/' + requestId).update({ 
+            status: 'rejected',
+            rejectedAt: Date.now(),
+            rejectedBy: 'admin'
+        });
+        
+        database.ref('users/' + userId + '/ton').transaction((current) => {
+            return (current || 0) + amount;
+        });
+    } else {
+        const request = withdrawRequests.find(r => r.id === requestId);
+        if (request) {
+            request.status = 'rejected';
+            const user = players.find(p => p.id == userId);
+            if (user) {
+                user.ton += amount;
+            }
+            loadWithdrawRequests();
+            updateWithdrawStats();
+        }
+    }
+    
+    showNotification(`❌ Вывод отклонен, средства возвращены`);
+}
+
+// Редирект на кошелек для перевода
+function redirectToWallet(walletAddress, amount) {
+    const tonKeeperLink = `ton://transfer/${walletAddress}?amount=${amount * 1000000000}&text=Вывод с Rocket Crash`;
+    const tonhubLink = `https://tonhub.com/transfer/${walletAddress}?amount=${amount * 1000000000}&text=Вывод с Rocket Crash`;
+    
+    window.open(tonKeeperLink, '_blank');
+    setTimeout(() => {
+        window.open(tonhubLink, '_blank');
+    }, 1000);
+    
+    showNotification(`🔗 Открывается перевод на ${walletAddress}`);
+}
+
+// Обновление статистики выводов
+function updateWithdrawStats() {
+    const today = new Date().toDateString();
+    const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    
+    const withdrawsToday = withdrawRequests
+        .filter(w => w.status === 'completed' && new Date(w.timestamp).toDateString() === today)
+        .reduce((sum, w) => sum + w.amount, 0);
+    
+    const withdrawsWeek = withdrawRequests
+        .filter(w => w.status === 'completed' && w.timestamp > weekAgo)
+        .reduce((sum, w) => sum + w.amount, 0);
+    
+    const withdrawsTotal = withdrawRequests
+        .filter(w => w.status === 'completed')
+        .reduce((sum, w) => sum + w.amount, 0);
+    
+    const withdrawsPending = withdrawRequests.filter(w => w.status === 'pending').length;
+    
+    document.getElementById('statsWithdrawsToday').textContent = withdrawsToday.toFixed(1) + ' TON';
+    document.getElementById('statsWithdrawsWeek').textContent = withdrawsWeek.toFixed(1) + ' TON';
+    document.getElementById('statsWithdrawsTotal').textContent = withdrawsTotal.toFixed(1) + ' TON';
+    document.getElementById('statsWithdrawsPending').textContent = withdrawsPending;
+}
+
+// Поиск игроков
+function searchPlayers() {
+    const searchTerm = document.getElementById('searchPlayer').value.toLowerCase();
+    const playersList = document.getElementById('playersAdminList');
+    
+    playersList.innerHTML = '';
+    
+    if (!searchTerm) {
+        playersList.innerHTML = '<p style="text-align:center;color:#8899cc;">Введите для поиска</p>';
+        return;
+    }
+    
+    const filteredPlayers = activePlayers.filter(player => 
+        player.name.toLowerCase().includes(searchTerm) || 
+        player.id.toString().includes(searchTerm)
+    );
+    
+    if (filteredPlayers.length === 0) {
+        playersList.innerHTML = '<p style="text-align:center;color:#8899cc;">Игроки не найдены</p>';
+        return;
+    }
+    
+    filteredPlayers.forEach(player => {
+        const div = document.createElement('div');
+        div.className = 'admin-player-item';
+        div.innerHTML = `
+            <div style="display:flex; align-items:center;">
+                <div class="player-avatar" style="width:30px; height:30px; font-size:0.8rem;">${player.avatar}</div>
+                <div class="admin-player-info">
+                    <div class="admin-player-name">${player.name}</div>
+                    <div class="admin-player-balance">ID: ${player.id}</div>
+                    <div class="admin-player-balance">${player.ton.toFixed(2)} TON • ${player.stars} ★</div>
+                </div>
+            </div>
+            <div style="display:flex; gap:5px;">
+                <button class="admin-btn" onclick="editPlayer('${player.id}')" title="Редактировать">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button class="admin-btn" onclick="contactUser('${player.id}')" title="Написать" style="background:linear-gradient(135deg, #33ccff, #0066cc);">
+                    <i class="fas fa-comment"></i>
+                </button>
+            </div>
+        `;
+        playersList.appendChild(div);
+    });
+}
+
+// Загрузка топ игроков
+function loadTopPlayers() {
+    const topDiv = document.getElementById('topPlayers');
+    topDiv.innerHTML = '';
+    
+    const sortedPlayers = [...activePlayers].sort((a, b) => b.ton - a.ton).slice(0, 10);
+    
+    if (sortedPlayers.length === 0) {
+        topDiv.innerHTML = '<p style="text-align:center;color:#8899cc;">Нет данных</p>';
+        return;
+    }
+    
+    sortedPlayers.forEach((player, index) => {
+        const div = document.createElement('div');
+        div.className = 'admin-player-item';
+        div.innerHTML = `
+            <div style="display:flex; align-items:center; width:100%;">
+                <div style="width:30px; text-align:center; font-weight:bold; color:#ffd700;">${index + 1}</div>
+                <div class="player-avatar" style="width:25px; height:25px; font-size:0.7rem; margin:0 10px;">${player.avatar}</div>
+                <div class="admin-player-info">
+                    <div class="admin-player-name">${player.name}</div>
+                    <div class="admin-player-balance">${player.ton.toFixed(2)} TON</div>
+                </div>
+                <div style="margin-left:auto; color:#00ff99; font-weight:bold;">
+                    ${player.stars} ★
+                </div>
+            </div>
+        `;
+        topDiv.appendChild(div);
+    });
+}
+
+// Редактирование игрока
+function editPlayer(playerId) {
+    const player = activePlayers.find(p => p.id === playerId);
+    if (!player) return;
+    
+    const newName = prompt("Новое имя игрока:", player.name);
+    if (newName === null) return;
+    
+    const newTon = prompt("Баланс TON:", player.ton);
+    const newStars = prompt("Баланс звезд:", player.stars);
+    
+    if (typeof database !== 'undefined') {
+        const updates = {};
+        if (newName) updates['name'] = newName;
+        if (newTon !== null) updates['ton'] = parseFloat(newTon) || 0;
+        if (newStars !== null) updates['stars'] = parseInt(newStars) || 0;
+        
+        database.ref('users/' + playerId).update(updates);
+        database.ref('activePlayers/' + playerId).update(updates);
+    }
+    
+    showNotification(`✅ Игрок ${newName || player.name} обновлен`);
+    searchPlayers();
+    loadTopPlayers();
+}
+
+// Функции админа для управления балансом
+function adminAddBalance(type) {
+    const playerId = document.getElementById('adminPlayerId').value;
+    const amount = parseFloat(document.getElementById('adminAmount').value) || 10;
+    
+    if (!playerId) {
+        showNotification("❌ Введите ID игрока!");
+        return;
+    }
+    
+    if (typeof database !== 'undefined') {
+        if (type === 'ton') {
+            database.ref('users/' + playerId + '/ton').transaction((current) => {
+                return (current || 0) + amount;
+            });
+            showNotification(`➕ Добавлено ${amount} TON игроку ${playerId}`);
+        } else {
+            database.ref('users/' + playerId + '/stars').transaction((current) => {
+                return (current || 0) + Math.floor(amount);
+            });
+            showNotification(`➕ Добавлено ${Math.floor(amount)} звезд игроку ${playerId}`);
+        }
+    }
+}
+
+function adminSetBalance(type, amount) {
+    const playerId = document.getElementById('adminPlayerId').value;
+    
+    if (!playerId) {
+        showNotification("❌ Введите ID игрока!");
+        return;
+    }
+    
+    if (typeof database !== 'undefined') {
+        if (type === 'ton') {
+            database.ref('users/' + playerId).update({ ton: amount });
+            showNotification(`📊 Баланс TON установлен: ${amount} для игрока ${playerId}`);
+        } else {
+            database.ref('users/' + playerId).update({ stars: amount });
+            showNotification(`📊 Баланс звезд установлен: ${amount} для игрока ${playerId}`);
+        }
+    }
+}
+
+function adminResetPlayer() {
+    const playerId = document.getElementById('adminPlayerId').value;
+    if (!playerId) {
+        showNotification("❌ Введите ID игрока!");
+        return;
+    }
+    
+    if (confirm(`Сбросить баланс игрока ${playerId}?`)) {
+        if (typeof database !== 'undefined') {
+            database.ref('users/' + playerId).update({ 
+                ton: 0,
+                stars: 0
+            });
+        }
+        showNotification(`🔄 Баланс игрока ${playerId} сброшен`);
+    }
+}
+
+function adminBanPlayer() {
+    const playerId = document.getElementById('adminPlayerId').value;
+    if (!playerId) {
+        showNotification("❌ Введите ID игрока!");
+        return;
+    }
+    
+    if (confirm(`Заблокировать игрока ${playerId}?`)) {
+        if (typeof database !== 'undefined') {
+            database.ref('bannedUsers/' + playerId).set({
+                userId: playerId,
+                bannedAt: Date.now(),
+                reason: 'Администратором'
+            });
+        }
+        showNotification(`🚫 Игрок ${playerId} заблокирован`);
+    }
+}
+
+// Управление промокодами
+function loadPromoCodes() {
+    const activeDiv = document.getElementById('activePromoCodes');
+    const usedDiv = document.getElementById('usedPromoCodes');
+    
+    activeDiv.innerHTML = '';
+    usedDiv.innerHTML = '';
+    
+    const activePromos = promoCodes.filter(p => p.usesLeft > 0);
+    const usedPromos = promoCodes.filter(p => p.usesLeft <= 0);
+    
+    if (activePromos.length === 0) {
+        activeDiv.innerHTML = '<p style="text-align:center;color:#8899cc;">Нет активных промокодов</p>';
+    } else {
+        activePromos.forEach(promo => {
+            const div = document.createElement('div');
+            div.className = 'promo-card';
+            div.innerHTML = `
+                <div class="promo-code">${promo.code}</div>
+                <div class="promo-reward">${promo.tonReward} TON + ${promo.starsReward} ★</div>
+                <div class="promo-uses">Осталось: ${promo.usesLeft} использований</div>
+                <div style="margin-top:10px; display:flex; gap:5px;">
+                    <button class="admin-btn" onclick="deletePromoCode('${promo.id}')" style="background:linear-gradient(135deg, #ff3366, #ff9933); font-size:0.8rem;">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                    <button class="admin-btn" onclick="copyPromoCode('${promo.code}')" style="background:linear-gradient(135deg, #33ccff, #0066cc); font-size:0.8rem;">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                </div>
+            `;
+            activeDiv.appendChild(div);
+        });
+    }
+    
+    if (usedPromos.length === 0) {
+        usedDiv.innerHTML = '<p style="text-align:center;color:#8899cc;">Нет использованных промокодов</p>';
+    } else {
+        usedPromos.slice(0, 5).forEach(promo => {
+            const div = document.createElement('div');
+            div.className = 'admin-player-item';
+            div.innerHTML = `
+                <div>
+                    <div class="admin-player-name">${promo.code}</div>
+                    <div class="admin-player-balance">${promo.tonReward} TON + ${promo.starsReward} ★</div>
+                    <div style="font-size:0.8rem; color:#ff9933;">Использован</div>
+                </div>
+            `;
+            usedDiv.appendChild(div);
+        });
+    }
+}
+
+// Создание промокода
+function createPromoCode() {
+    const code = document.getElementById('newPromoCode').value.toUpperCase();
+    const tonReward = parseFloat(document.getElementById('newPromoTon').value) || 0;
+    const starsReward = parseInt(document.getElementById('newPromoStars').value) || 0;
+    const usesLeft = parseInt(document.getElementById('newPromoUses').value) || 100;
+    const expireDate = document.getElementById('newPromoExpire').value;
+    
+    if (!code) {
+        showNotification("❌ Введите код промокода!");
+        return;
+    }
+    
+    if (tonReward === 0 && starsReward === 0) {
+        showNotification("❌ Укажите награду!");
+        return;
+    }
+    
+    const promo = {
+        id: Date.now().toString(),
+        code: code,
+        tonReward: tonReward,
+        starsReward: starsReward,
+        usesLeft: usesLeft,
+        totalUses: usesLeft,
+        expireDate: expireDate,
+        createdAt: Date.now(),
+        createdBy: 'admin'
+    };
+    
+    if (typeof database !== 'undefined') {
+        database.ref('promoCodes/' + promo.id).set(promo);
+    } else {
+        promoCodes.push(promo);
+        loadPromoCodes();
+    }
+    
+    // Очищаем форму
+    document.getElementById('newPromoCode').value = '';
+    document.getElementById('newPromoTon').value = '';
+    document.getElementById('newPromoStars').value = '';
+    document.getElementById('newPromoUses').value = '100';
+    document.getElementById('newPromoExpire').value = '';
+    
+    showNotification(`✅ Промокод ${code} создан!`);
+}
+
+// Генерация случайного промокода
+function generateRandomPromo() {
+    const prefixes = ['BONUS', 'GIFT', 'FREE', 'WIN', 'ROCKET', 'TON', 'STAR'];
+    const suffix = Math.floor(Math.random() * 1000);
+    const code = prefixes[Math.floor(Math.random() * prefixes.length)] + suffix;
+    
+    document.getElementById('newPromoCode').value = code;
+    document.getElementById('newPromoTon').value = (Math.random() * 5).toFixed(1);
+    document.getElementById('newPromoStars').value = Math.floor(Math.random() * 500);
+    document.getElementById('newPromoUses').value = Math.floor(Math.random() * 50) + 10;
+    
+    const futureDate = new Date();
+    futureDate.setDate(futureDate.getDate() + 30);
+    document.getElementById('newPromoExpire').value = futureDate.toISOString().split('T')[0];
+    
+    showNotification(`🎲 Сгенерирован промокод: ${code}`);
+}
+
+// Удаление промокода
+function deletePromoCode(promoId) {
+    if (confirm("Удалить этот промокод?")) {
+        if (typeof database !== 'undefined') {
+            database.ref('promoCodes/' + promoId).remove();
+        } else {
+            promoCodes = promoCodes.filter(p => p.id !== promoId);
+            loadPromoCodes();
+        }
+        showNotification("🗑️ Промокод удален");
+    }
+}
+
+// Копирование промокода
+function copyPromoCode(code) {
+    navigator.clipboard.writeText(code).then(() => {
+        showNotification("✅ Промокод скопирован!");
+    });
+}
+
+// Добавление тестового промокода
+function addTestPromo() {
+    document.getElementById('newPromoCode').value = 'WELCOME50';
+    document.getElementById('newPromoTon').value = '0.5';
+    document.getElementById('newPromoStars').value = '50';
+    document.getElementById('newPromoUses').value = '1000';
+    
+    const futureDate = new Date();
+    futureDate.setDate(futureDate.getDate() + 365);
+    document.getElementById('newPromoExpire').value = futureDate.toISOString().split('T')[0];
+    
+    showNotification("🎁 Тестовый промокод загружен!");
+}
+
+// Управление игрой
+function forceStart() {
+    if (gameState === 'waiting') {
+        timer = 1;
+        showNotification("▶️ Игра принудительно запущена!");
+        updateGameState();
+    } else {
+        showNotification("⚠️ Игра уже идет!");
+    }
+}
+
+function forceCrash() {
+    if (gameState === 'playing') {
+        crashGame();
+        showNotification("⏹️ Игра принудительно завершена!");
+    } else {
+        showNotification("⚠️ Игра не активна!");
+    }
+}
+
+function simulateGame() {
+    const testPlayers = ["Тест1", "Тест2", "Тест3", "Тест4", "Тест5"];
+    testPlayers.forEach(name => {
+        const player = {
+            id: 'test_' + Date.now() + Math.random(),
+            name: name,
+            avatar: name.charAt(0),
+            ton: Math.random() * 100,
+            stars: Math.floor(Math.random() * 1000),
+            lastActive: Date.now()
+        };
+        activePlayers.push(player);
+    });
+    updatePlayersList();
+    updateAdminStats();
+    showNotification("🎮 Добавлено 5 тестовых игроков!");
+}
+
+function setGameSettings() {
+    const maxMultiplier = parseFloat(document.getElementById('crashMultiplier').value);
+    const speed = parseFloat(document.getElementById('gameSpeed').value);
+    const minBet = parseFloat(document.getElementById('minBet').value);
+    const maxBet = parseFloat(document.getElementById('maxBet').value);
+    
+    if (maxMultiplier > 1) crashAtMultiplier = maxMultiplier;
+    if (speed > 0) gameSpeedVal = speed;
+    
+    showNotification("⚙️ Настройки игры сохранены!");
+    updateGameState();
+}
+
+function resetGameSettings() {
+    document.getElementById('crashMultiplier').value = '3.0';
+    document.getElementById('gameSpeed').value = '0.008';
+    document.getElementById('minBet').value = '0.1';
+    document.getElementById('maxBet').value = '50';
+    showNotification("🔄 Настройки сброшены");
+}
+
+function updateGameStatus() {
+    document.getElementById('gameStatus').textContent = 
+        gameState === 'waiting' ? 'Ожидание' : 
+        gameState === 'playing' ? 'Игра' : 'Краш';
+    document.getElementById('gameCurrentMultiplier').textContent = multiplier.toFixed(2) + 'x';
+    document.getElementById('gameTimer').textContent = timer;
+    document.getElementById('gamePlayersCount').textContent = activePlayers.length;
+}
+
+// Добавление тестовых игроков
+function addTestPlayers() {
+    const testNames = ["Артем", "Владимир", "Наталья", "Павел", "Юлия", "Кирилл", "Алина", "Максим"];
+    
+    testNames.forEach(name => {
+        const player = {
+            id: 'test_' + Date.now() + Math.random(),
+            name: name,
+            avatar: name.charAt(0),
+            ton: Math.random() * 50,
+            stars: Math.floor(Math.random() * 500),
+            lastActive: Date.now()
+        };
+        activePlayers.push(player);
+    });
+    
+    updatePlayersList();
+    updateAdminStats();
+    showNotification(`✅ Добавлено ${testNames.length} тестовых игроков`);
+}
+
+// Очистка старых данных
+function clearOldData() {
+    if (confirm("Очистить старые данные (старше 30 дней)?")) {
+        const monthAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        
+        depositRequests = depositRequests.filter(d => d.timestamp > monthAgo);
+        withdrawRequests = withdrawRequests.filter(w => w.timestamp > monthAgo);
+        gameHistory = gameHistory.filter(g => g.timestamp > monthAgo);
+        
+        if (typeof database !== 'undefined') {
+            // В реальном приложении нужно удалять из Firebase
+            showNotification("🔄 Локальные данные очищены");
+        } else {
+            showNotification("🔄 Старые данные очищены");
+        }
+    }
+}
+
+// Поддержка
+function loadSupportRequests() {
+    // В реальном приложении здесь загрузка обращений в поддержку
+    document.getElementById('supportRequests').innerHTML = 
+        '<p style="text-align:center;color:#8899cc;">Интеграция с Telegram в разработке</p>';
+}
+
+function copyTemplate(type) {
+    let template = '';
+    switch(type) {
+        case 'deposit':
+            template = 'Ваше пополнение одобрено! Средства зачислены на ваш баланс.';
+            break;
+        case 'withdraw':
+            template = 'Ваш вывод выполнен! Средства отправлены на указанный кошелек.';
+            break;
+        case 'problem':
+            template = 'В настоящее время ведутся технические работы. Приносим извинения за временные неудобства.';
+            break;
+        case 'wait':
+            template = 'Ваш запрос находится в обработке. Ожидайте, пожалуйста.';
+            break;
+    }
+    
+    document.getElementById('supportTemplate').value = template;
+    showNotification("📝 Шаблон загружен!");
+}
+
+function contactUser(userId) {
+    const user = activePlayers.find(p => p.id === userId);
+    if (user) {
+        const message = `👋 Привет, ${user.name}! Это поддержка Rocket Crash. Чем можем помочь?`;
+        showNotification(`💬 Готово к диалогу с ${user.name} (ID: ${userId})`);
+        // Здесь можно добавить интеграцию с Telegram API
+    }
+}
+
+// Вспомогательные функции
+function showGame() {
+    closeAllModals();
+    document.querySelectorAll('.menu-btn').forEach(btn => btn.classList.remove('active'));
+    event.target.closest('.menu-btn').classList.add('active');
+}
+
+function showModal(id) {
+    closeAllModals();
+    document.getElementById(id).classList.add('active');
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+}
+
+function closeAllModals() {
+    document.querySelectorAll('.modal').forEach(modal => modal.classList.remove('active'));
+}
+
+function showNotification(message) {
+    const notification = document.createElement('div');
+    notification.className = 'notification';
+    notification.textContent = message;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.animation = 'slideIn 0.3s ease-out reverse';
+        setTimeout(() => {
+            document.body.removeChild(notification);
+        }, 300);
+    }, 3000);
+}
+
+// Обновление дисплея
+function updateDisplay() {
+    document.getElementById('tonBalance').textContent = currentUser.ton.toFixed(2);
+    document.getElementById('starsBalance').textContent = currentUser.stars;
+    document.getElementById('timer').textContent = timer;
+    document.getElementById('multiplier').textContent = multiplier.toFixed(2) + "x";
+    
+    // Позиция ракеты
+    const rocket = document.getElementById('rocket');
+    const chartWidth = document.getElementById('chart').offsetWidth;
+    const rocketPos = Math.min((multiplier - 1) * 33, 100);
+    rocket.style.left = (chartWidth * rocketPos / 100) + "px";
+    
+    // Обновление кнопки
+    const launchBtn = document.getElementById('launchBtn');
+    if (isPlaying && gameState === 'playing') {
+        launchBtn.innerHTML = `<i class="fas fa-running"></i> Играем... x${multiplier.toFixed(2)}`;
+        launchBtn.style.background = 'linear-gradient(135deg, #00ff99, #33ccff)';
+        
+        // Проверка автовывода
+        if (multiplier >= autoCashout) {
+            const winAmount = betAmount * multiplier;
+            if (document.getElementById('currency').value === 'ton') {
+                currentUser.ton += winAmount;
+                saveUserData();
+            } else {
+                currentUser.stars += winAmount;
+            }
+            isPlaying = false;
+            showNotification(`🎉 Автовывод! Выигрыш: ${winAmount.toFixed(2)} ${document.getElementById('currency').value === 'ton' ? 'TON' : '★'}`);
+            updateDisplay();
+        }
+    } else {
+        launchBtn.innerHTML = '<i class="fas fa-rocket"></i> Сделать ставку';
+        launchBtn.style.background = 'linear-gradient(135deg, #ff3366, #ff9933)';
+    }
+}
+
+// Обновление списка игроков
+function updatePlayersList() {
+    const playersDiv = document.getElementById('playersList');
+    playersDiv.innerHTML = `
+        <div style="color:#8899cc; margin-bottom:10px; display:flex; justify-content:space-between;">
+            <span>Игроки онлайн:</span>
+            <span>${activePlayers.length}</span>
+        </div>
+    `;
+    
+    activePlayers.slice(-6).forEach(player => {
+        const div = document.createElement('div');
+        div.className = 'player';
+        div.innerHTML = `
+            <div style="display:flex; align-items:center;">
+                <div class="player-avatar">${player.avatar}</div>
+                <div class="player-info">
+                    <div class="player-name">${player.name}</div>
+                    <div class="player-bet">${player.ton.toFixed(1)} TON • ${player.stars} ★</div>
+                </div>
+            </div>
+            <div style="color:#00ff99;">
+                <i class="fas fa-circle" style="font-size:0.7rem; color:#00ff99;"></i>
+            </div>
+        `;
+        playersDiv.appendChild(div);
+    });
+}
+
+// Загрузка моих запросов
+function loadMyDepositRequests() {
+    const requestsDiv = document.getElementById('myDepositRequests');
+    requestsDiv.innerHTML = '';
+    
+    const myRequests = depositRequests.filter(r => r.userId === currentUser.id).slice(-3);
+    
+    if (myRequests.length === 0) {
+        requestsDiv.innerHTML = '<p style="text-align:center;color:#8899cc;">Нет запросов</p>';
+        return;
+    }
+    
+    myRequests.reverse().forEach(request => {
+        const div = document.createElement('div');
+        div.className = 'admin-player-item';
+        div.innerHTML = `
+            <div>
+                <div><strong>${request.amount} TON</strong></div>
+                <div>${request.date}</div>
+                <span class="request-status status-${request.status}">
+                    ${request.status === 'approved' ? 'Одобрено' : request.status === 'rejected' ? 'Отклонено' : 'Ожидание'}
+                </span>
+            </div>
+        `;
+        requestsDiv.appendChild(div);
+    });
+}
+
+function loadMyWithdrawRequests() {
+    const requestsDiv = document.getElementById('myWithdrawRequests');
+    requestsDiv.innerHTML = '';
+    
+    const myRequests = withdrawRequests.filter(r => r.userId === currentUser.id).slice(-3);
+    
+    if (myRequests.length === 0) {
+        requestsDiv.innerHTML = '<p style="text-align:center;color:#8899cc;">Нет запросов</p>';
+        return;
+    }
+    
+    myRequests.reverse().forEach(request => {
+        const div = document.createElement('div');
+        div.className = 'admin-player-item';
+        div.innerHTML = `
+            <div>
+                <div><strong>${request.amount} TON</strong></div>
+                <div>На: ${request.wallet.substring(0, 10)}...</div>
+                <div>${request.date}</div>
+                <span class="request-status status-${request.status}">
+                    ${request.status === 'completed' ? 'Выполнен' : request.status === 'rejected' ? 'Отклонен' : 'Ожидание'}
+                </span>
+            </div>
+        `;
+        requestsDiv.appendChild(div);
+    });
+}
+
+// Добавляем стиль для взрыва
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes explosion {
+        0% { transform: translateX(-50%) scale(0); opacity: 1; }
+        50% { transform: translateX(-50%) scale(1.2); opacity: 0.8; }
+        100% { transform: translateX(-50%) scale(1.5); opacity: 0; }
+    }
+`;
+document.head.appendChild(style);
+
+// Обработчики для закрытия модалок
+document.querySelectorAll('.modal').forEach(modal => {
+    modal.addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.classList.remove('active');
+        }
+    });
+});
+
+// Обновление автовывода
+document.getElementById('autoCashout').addEventListener('change', function() {
+    autoCashout = parseFloat(this.value) || 1.5;
+});
+
+// Периодическое обновление активных игроков
+setInterval(updateActivePlayers, 30000);
+</script>
+</body>
+</html>
